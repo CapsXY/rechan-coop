@@ -1,3 +1,12 @@
+> **rechan-coop fork:** this fork adds **local two-player co-op** (a second Jackie Chan).
+>
+> - Player 1: keyboard and mouse. Player 2: gamepad.
+> - Player 2 follows player 1 through cutscenes, respawns next to player 1, and never costs a life.
+> - Shared camera; enemies attack the nearest Jackie; no friendly fire.
+> - Set `RECHAN_COOP=0` to play single player.
+>
+> Details (Portuguese): [docs/rechan-coop.md](docs/rechan-coop.md). Based on [SilverwireGames/ReChan](https://github.com/SilverwireGames/ReChan).
+
 <table align="center">
 <tr>
 <td valign="middle">

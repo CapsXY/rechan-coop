@@ -27,6 +27,7 @@
 #include "fe/hud.h"
 #if NEW_CHEATS
 #include "extra/cheats.h"
+#include "extra/coop.h"
 #endif
 
 // Command bit masks - derived from GameAction enum bit positions.
@@ -291,7 +292,11 @@ Player::Player(const LVector* initialPos)
     animLoadState = 0;
 
     // PSX: gp+3432 = this (global player pointer)
-    s_player = this;
+    // Co-op: player 2 must not take over the global player 1 pointer.
+    if (!Coop::IsSpawningP2()) {
+        s_player = this;
+    }
+    Coop::OnPlayerConstructed(this);
 
     // Store spawn ground level for simple floor clamping
     jumpReturnHeight = homePos.y;
@@ -315,11 +320,15 @@ Player::~Player() {
     if (s_player == this) {
         s_player = nullptr;
     }
+    Coop::OnPlayerDestroyed(this);
 }
 
 // PSX: Think__6Player (PLAYER.CPP:1155)
 void Player::Think() {
     MARKFUNCTION(0x8002FE30);
+    if (this == Coop::GetP2() && Coop::ConsumeP2Respawn()) {
+        Coop::RespawnP2BesidePlayer1();
+    }
 #if NEW_CHEATS
     if (IsCheatEnabled(CheatOption::GodMode)) health = maxHealth;
 #endif
@@ -2876,8 +2885,19 @@ void Player::_LedgePullup() {
 void Player::_Dead() {
     MARKFUNCTION(0x80033858);
 
+    // Co-op: player 2 dying must not run the death script (it costs a life and
+    // reloads the level). Player 2 just reappears beside player 1.
+    if (this == Coop::GetP2()) {
+        if (!field620) {
+            field620 = 1;
+            Coop::RequestP2Respawn("_Dead");
+        }
+        return;
+    }
+
     if (!field620) {
         field620 = 1;
+        LOG_ALWAYS("[Coop] player 1 died");
         if (g_director) {
             g_director->SetCodeSnip(Director::GetDeathScript(), nullptr);
         }

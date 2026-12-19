@@ -38,6 +38,7 @@
 #include "ai/platform.h"
 #include "ai/teleporter.h"
 #include "ai/trigger.h"
+#include "extra/coop.h"
 #include "ai/conveyor.h"
 #include "ai/slippery.h"
 #include "ai/explosive.h"
@@ -769,6 +770,9 @@ static void HandleHumanoidHumanoidCollision() {
 void AI::MoveThings() {
     MARKFUNCTION(0x80055D10);
 
+    // Co-op: player 2 joins after cutscenes and leaves the scene during them.
+    Coop::Update();
+
     // 1. Drain thingList (death staging) - delete completed deaths
     while (ccMinNode* n = thingList.RemHead()) {
         delete static_cast<Thing*>(n);
@@ -1066,6 +1070,9 @@ void AI::Populate() {
                         }
                     }
                 }
+
+                // Co-op: player 2 appears beside player 1.
+                Coop::SpawnP2(player, pt);
             }
         }
     }
@@ -1104,6 +1111,7 @@ void AI::Populate() {
 // When blockNum != 0 (UnloadPermanent), the player is deleted.
 void AI::UnPopulate(s16 blockNum) {
     MARKFUNCTION(0x800567CC);
+    Coop::OnUnPopulate();
 
     // PSX: remove player from humanoidList before clearing
     Player* player = Player::s_player;
@@ -1142,6 +1150,8 @@ void AI::UnPopulate(s16 blockNum) {
 
     // PSX: clear world points (NIS reference points)
     WorldPoints_Reset();
+
+    Coop::OnUnPopulateDone();
 }
 
 // PSX: PopulateActiveZones__2AI (AI.CPP:1449, 0x80055FC8)

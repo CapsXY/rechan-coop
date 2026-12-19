@@ -302,10 +302,11 @@ ActionInput::ActionInput() {
     bindings[ACTION_MENU_CLEAR] = { { KEY_DELETE, 0 }, { MouseBtn::NONE, MouseBtn::NONE }, GpBtn::Y, GpBtn::NONE, GpAxis::NONE, 0 };
 }
 
-bool ActionInput::PollAction(Action action, PlatformInput* platform) const {
+bool ActionInput::PollAction(Action action, PlatformInput* platform, s32 sources) const {
     const ActionBinding& b = bindings[action];
 
 #if !defined(RC_PLATFORM_SWITCH)
+    if (sources & kSourceDesktop)
     for (s32 slot = 0; slot < kDesktopBindingSlotCount; slot++) {
         if (b.keyboardKeys[slot] && platform->IsKeyDown(b.keyboardKeys[slot])) {
             return true;
@@ -316,6 +317,10 @@ bool ActionInput::PollAction(Action action, PlatformInput* platform) const {
         }
     }
 #endif
+
+    if (!(sources & kSourceGamepad)) {
+        return false;
+    }
 
     // Check gamepad button
     if (b.gamepadButton != GpBtn::NONE && platform->IsGamepadButtonDown(b.gamepadButton)) {
@@ -412,11 +417,38 @@ void ActionInput::Update(PlatformInput* platform) {
         }
     }
 
+    // Co-op split: the gamepad belongs to player 2, so player 1 only sees
+    // keyboard/mouse and the gamepad gets its own action states.
+    pad2Connected = splitDevices && gpConnected;
+    if (splitDevices) {
+        gamepadActive = false;
+        for (s32 i = 0; i < ACTION_COUNT; i++) {
+            InputState& s = gpStates[i];
+            s.prevDown = s.down;
+            s.down = pad2Connected && PollAction(static_cast<Action>(i), platform, kSourceGamepad);
+            s.duration = s.down ? (s16)(s.duration + 1) : (s16)0;
+        }
+        gpMoveX = gpMoveY = gpLookX = gpLookY = 0;
+        if (pad2Connected) {
+            gpMoveX = (s32)(platform->GetLeftStickX() * 127.0f);
+            gpMoveY = (s32)(platform->GetLeftStickY() * 127.0f);
+            gpLookX = (s32)(platform->GetRightStickX() * 127.0f);
+            gpLookY = (s32)(platform->GetRightStickY() * 127.0f);
+            if (gpMoveX == 0 && gpMoveY == 0) {
+                if (gpStates[ACTION_MOVE_LEFT].down) gpMoveX -= 127;
+                if (gpStates[ACTION_MOVE_RIGHT].down) gpMoveX += 127;
+                if (gpStates[ACTION_MOVE_UP].down) gpMoveY -= 127;
+                if (gpStates[ACTION_MOVE_DOWN].down) gpMoveY += 127;
+            }
+        }
+    }
+    const s32 primarySources = splitDevices ? kSourceDesktop : kSourceAll;
+
     // Update all action states.
     for (s32 i = 0; i < ACTION_COUNT; i++) {
         InputState& s = states[i];
         s.prevDown = s.down;
-        s.down = PollAction(static_cast<Action>(i), platform);
+        s.down = PollAction(static_cast<Action>(i), platform, primarySources);
 
         if (s.down) {
             s.duration++;
@@ -676,6 +708,22 @@ void ActionInput::GetDesktopBindingLabel(Action action, s32 slot, char* outLabel
 }
 
 u32 ActionInput::GetPadButtons(bool menuActionsEnabled) const {
+    return BuildPadButtons(states, menuActionsEnabled);
+}
+
+u32 ActionInput::GetPad2Buttons(bool menuActionsEnabled) const {
+    return pad2Connected ? BuildPadButtons(gpStates, menuActionsEnabled) : 0u;
+}
+
+void ActionInput::GetPad2Analog(u8& lx, u8& ly, u8& rx, u8& ry) const {
+    lx = AxisToPadByte(gpMoveX);
+    ly = AxisToPadByte(gpMoveY);
+    rx = AxisToPadByte(gpLookX);
+    ry = AxisToPadByte(gpLookY);
+}
+
+u32 ActionInput::BuildPadButtons(const InputState* st, bool menuActionsEnabled) {
+    auto IsHeld = [st](Action a) { return st[a].down; };
     u32 buttons = 0;
 
     if (IsHeld(ACTION_MOVE_UP) || (menuActionsEnabled && IsHeld(ACTION_MENU_UP))) {

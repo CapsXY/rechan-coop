@@ -35,6 +35,7 @@
 #include "pc/log.h"
 #if NEW_CHEATS
 #include "extra/cheats.h"
+#include "extra/coop.h"
 #endif
 
 #include "extra/shadowcsm.h"
@@ -1263,7 +1264,7 @@ void Humanoid::Think() {
 
     const bool directorInputLocked =
         g_director && g_director->scriptState != 0 && g_director->enableInput == 0;
-    const bool isPlayerHumanoid = (this == static_cast<Humanoid*>(Player::s_player));
+    const bool isPlayerHumanoid = (Coop::IsPlayer(this));
     const bool isDirectorControlledNis =
         actionState == static_cast<s32>(AS_NIS_MODE) || (flags2 & TF2_NIS_ENTER) != 0;
 
@@ -1565,7 +1566,7 @@ void Humanoid::Reset() {
     DynamicThing::Reset();
 
     // PSX: if this != global player, clear target
-    if (this != (Thing*)Player::s_player) {
+    if (!Coop::IsPlayer(this)) {
         SetTarget(nullptr);
     }
 
@@ -2036,7 +2037,7 @@ void Humanoid::DestroyGameplayState() {
     }
 
     // PC: the player's Behaviour is never rebuilt.
-    if (behaviour && this != Player::s_player) {
+    if (behaviour && !Coop::IsPlayer(this)) {
         spawnCount = (behaviour->handlerDispatch == -1 && behaviour->handler == Behaviour::Idle) ? 1 : 0;
         delete behaviour;
         behaviour = nullptr;
@@ -2079,7 +2080,7 @@ void Humanoid::DeleteModel() {
     }
 
     // PSX: SetActionState(0, 0), then clear flags2 bit 3.
-    if (!pcDestroying && this != Player::s_player) {
+    if (!pcDestroying && !Coop::IsPlayer(this)) {
         SetActionState(AS_INACTIVE_IDLE, 0);
         flags2 &= ~8u;
     }
@@ -2354,7 +2355,7 @@ void Humanoid::HandleCollision(Thing* other, s32 damage, ...) {
         bool onePunchKill = false;
 #endif
 
-        if (this != (Humanoid*)Player::s_player) {
+        if (!Coop::IsPlayer(this)) {
 #if NEW_CHEATS
             const bool playerMelee = other == static_cast<Thing*>(Player::s_player)
                 && hitType >= 1 && hitType <= 5;
@@ -2383,7 +2384,7 @@ void Humanoid::HandleCollision(Thing* other, s32 damage, ...) {
 
             if (appliedDamage > DROP_PICKUP_DAMAGE_THRESHOLD && rightHandObj) {
                 Pickup* heldPickup = static_cast<Pickup*>(rightHandObj);
-                heldPickup->field308 = (this == static_cast<Humanoid*>(Player::s_player)) ? 1 : 0;
+                heldPickup->field308 = (Coop::IsPlayer(this)) ? 1 : 0;
                 DropPickup(1, 1);
             }
 
@@ -2612,7 +2613,7 @@ s32 Humanoid::SubtractHitPoints(u16 hitPoints) {
     const u16 healthBefore = health;
 
 #if NEW_CHEATS
-    if (this == static_cast<Humanoid*>(Player::s_player)
+    if (Coop::IsPlayer(this)
         && IsCheatEnabled(CheatOption::GodMode)) {
         health = maxHealth;
         if (g_hud) g_hud->UpdateFoe(this);
@@ -2788,7 +2789,7 @@ void Humanoid::SetActionState(u32 state, s32 param) {
             break;
         case AS_PUSH:
             // PSX case 22: direct callback TableThrow__8Humanoid.
-            if (this == static_cast<Humanoid*>(Player::s_player)) {
+            if (Coop::IsPlayer(this)) {
                 LoadDialog(83, 0x33);
             }
             flags2 |= 0x0001u;
@@ -3122,7 +3123,7 @@ void Humanoid::SetActionState(u32 state, s32 param) {
         case AS_SPIN_BACK:
             // PSX: when Jackie enters state 56, preload his "hurt" line
             // (dialog 28, priority 0x35) for playback during get-up.
-            if (this == static_cast<Humanoid*>(Player::s_player)) {
+            if (Coop::IsPlayer(this)) {
                 LoadDialog(0x1C, 0x35);
             }
             combatFlag = 0;
@@ -3142,7 +3143,7 @@ void Humanoid::SetActionState(u32 state, s32 param) {
             break;
         case AS_FLYING_BACK:
             // PSX: state 57 preloads the same player-only "hurt" line.
-            if (this == static_cast<Humanoid*>(Player::s_player)) {
+            if (Coop::IsPlayer(this)) {
                 LoadDialog(0x1C, 0x35);
             }
             if (model) {
@@ -3179,7 +3180,7 @@ void Humanoid::SetActionState(u32 state, s32 param) {
             break;
         case AS_STUNNED:
         {
-            if (this == static_cast<Humanoid*>(Player::s_player)) {
+            if (Coop::IsPlayer(this)) {
                 LoadDialog(30, 0x35);
                 PlayDialog(30, 30);
             }
@@ -4825,7 +4826,7 @@ void Humanoid::HandleLand(s32 height) {
         SubtractHitPoints(static_cast<u16>(fallDamage));
     }
 
-    if (fallDamage > 0 && this == (Humanoid*)Player::s_player) {
+    if (fallDamage > 0 && Coop::IsPlayer(this)) {
         Shock(ShockEnum::SHOCK_8);
     }
 
@@ -5020,7 +5021,7 @@ void Humanoid::_ClimbLadder() {
     // PSX: NIS override check - if player and director is running NIS ladder script,
     // force climbing behavior (skip dismount check)
     s32 nisOverride = 0;
-    if (this == (Humanoid*)Player::s_player) {
+    if (Coop::IsPlayer(this)) {
         if (g_director && g_director->scriptState != 0) {
             if (g_director->codeSnipPtr == Director::GetNISLadder1Script()) {
                 nisOverride = 1;
@@ -5468,7 +5469,7 @@ void Humanoid::_TableThrow() {
             field496 = nullptr;
         }
 
-        if (this == static_cast<Humanoid*>(Player::s_player)) {
+        if (Coop::IsPlayer(this)) {
             PlayDialog(83, 10);
         }
     }
@@ -5507,7 +5508,7 @@ void Humanoid::_Throw() {
         ccList* pickupList = g_ai ? &g_ai->pickupList : nullptr;
 
         if ((flags2 & 0x0001) != 0) {
-            if (this == static_cast<Humanoid*>(Player::s_player)) {
+            if (Coop::IsPlayer(this)) {
                 PlayDialog(84, 10);
             }
 
@@ -5762,7 +5763,7 @@ void Humanoid::_Collapse() {
     // PSX: check stateTimer against humanoidDataID threshold
     if ((s16)humanoidDataID < (s16)stateTimer) {
         // PSX: if not this player AND model has bit 4 flag, signal get-up
-        if (this != (Humanoid*)Player::s_player) {
+        if (!Coop::IsPlayer(this)) {
             // PSX: check model->modelFlags bit 4
             if (m->modelFlags & 0x10) {
                 Player::s_player->SignalEnemyGetUp();
@@ -6101,7 +6102,7 @@ s32 Humanoid::ReSyncOrientation(const PsxFightingMoveRaw* move) {
 
     const u16 anim = move->anim;
     const bool rotateHalfTurn = (anim == 107 || anim == 73
-        || (anim == 120 && this == static_cast<Humanoid*>(Player::s_player)));
+        || (anim == 120 && Coop::IsPlayer(this)));
     if (!rotateHalfTurn) {
         faceAngle = orientation.y;
         return orientation.y;
@@ -7057,7 +7058,7 @@ s32 Humanoid::ProcessFightingComboNode() {
         field488 = FindChildWithRequestedCommand(currentNode, static_cast<u32>(commandBits), frame);
         if (field488 == 0) {
             if (anim->loopCount > 0) {
-                if (this == static_cast<Humanoid*>(Player::s_player)) {
+                if (Coop::IsPlayer(this)) {
                     KillDialog(0, 0, 512);
                 }
                 ReSyncOrientation(currentMove);
@@ -7119,7 +7120,7 @@ s32 Humanoid::ProcessFightingComboNode() {
     }
 
     if (anim->loopCount > 0) {
-        if (this == static_cast<Humanoid*>(Player::s_player)) {
+        if (Coop::IsPlayer(this)) {
             KillDialog(0, 0, 512);
         }
         ReSyncOrientation(currentMove);

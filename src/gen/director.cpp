@@ -1,4 +1,5 @@
-﻿#include "common.h"
+﻿#include "extra/coop.h"
+#include "common.h"
 #include "gen/director.h"
 #include "gen/ai.h"
 #include "gen/animmat.h"
@@ -1309,7 +1310,7 @@ bool Director::TriggerDeathVolume(s32 newDeathType) {
         return false;
     }
 
-    LOG("[Director] TriggerDeathVolume deathType=%d", newDeathType);
+    LOG_ALWAYS("[Director] TriggerDeathVolume deathType=%d", newDeathType);
     deathType = newDeathType;
     SetCodeSnip(deathVolScript, nullptr);
     return true;
@@ -1634,7 +1635,7 @@ void Director::Process() {
 
                 DirectorScriptPtrInfo info = {};
                 if (ResolveDirectorScriptPtrInfo(queueOpcodePtr, &info)) {
-                    LOG("[Director] QueueDetermineNextState script=0x%08X base=0x%08X (%s) word=%d/%d levelParam=%d returnDepth=%d",
+                    LOG_ALWAYS("[Director] QueueDetermineNextState script=0x%08X base=0x%08X (%s) word=%d/%d levelParam=%d returnDepth=%d",
                         info.scriptVirtualAddress,
                         info.regionVirtualBase,
                         DirectorScriptNameFromRegionBase(info.regionVirtualBase),
@@ -1644,7 +1645,7 @@ void Director::Process() {
                         returnAddressIndex);
                 }
                 else {
-                    LOG("[Director] QueueDetermineNextState script_ptr=%p levelParam=%d returnDepth=%d",
+                    LOG_ALWAYS("[Director] QueueDetermineNextState script_ptr=%p levelParam=%d returnDepth=%d",
                         static_cast<const void*>(queueOpcodePtr),
                         levelParam,
                         returnAddressIndex);
@@ -2669,6 +2670,16 @@ void Director::ProcessHumanoidFunc() {
 
         scriptPtr += 1;
 
+        // Co-op: every command the director gives player 1 is repeated on
+        // player 2, so both behave the same way during cutscenes.
+        s32* const argStart = scriptPtr;
+        s32* argEnd = scriptPtr;
+        Humanoid* const primary = humanoid;
+        Humanoid* const mirror = Coop::GetDirectorMirror(primary);
+        bool unknownOp = false;
+        for (s32 pass = 0; pass < (mirror ? 2 : 1); pass++) {
+        scriptPtr = argStart;
+        humanoid = (pass == 0) ? primary : mirror;
         switch (op) {
             case DirectorHumanoidCmd::EnterNis:
                 if (humanoid) {
@@ -2778,7 +2789,20 @@ void Director::ProcessHumanoidFunc() {
                 break;
 
             default:
-                continue;
+                unknownOp = true;
+                break;
+        }
+        if (pass == 0) {
+            argEnd = scriptPtr;
+        }
+        else {
+            Coop::AfterDirectorMirrorCmd(mirror, primary, static_cast<s32>(op));
+        }
+        }
+        scriptPtr = argEnd;
+        humanoid = primary;
+        if (unknownOp) {
+            continue;
         }
     }
 

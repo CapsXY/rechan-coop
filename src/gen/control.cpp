@@ -253,13 +253,24 @@ void InputManager::ServiceHostPads(const ActionInput* actionInput, bool commitNo
     sampledAnalogRX[0] = analogRX;
     sampledAnalogRY[0] = analogRY;
 
-    sampledButtons[1] = 0;
-    sampledPressLatch[1] = 0;
-    sampledPadType[1] = 0;
-    sampledAnalogLX[1] = 128;
-    sampledAnalogLY[1] = 128;
-    sampledAnalogRX[1] = 128;
-    sampledAnalogRY[1] = 128;
+    if (actionInput && actionInput->IsSplitDevices() && actionInput->Pad2Connected()) {
+        // Co-op: the gamepad drives pad 1 (player 2) as a DualShock in analog mode.
+        const bool menuActions1 = (controls[1].modeMap == sMenuControlMode);
+        const u32 buttons1 = actionInput->GetPad2Buttons(menuActions1);
+        sampledPressLatch[1] |= (buttons1 & ~sampledButtons[1]);
+        sampledButtons[1] = buttons1;
+        sampledPadType[1] = 's';
+        actionInput->GetPad2Analog(sampledAnalogLX[1], sampledAnalogLY[1], sampledAnalogRX[1], sampledAnalogRY[1]);
+    }
+    else {
+        sampledButtons[1] = 0;
+        sampledPressLatch[1] = 0;
+        sampledPadType[1] = 0;
+        sampledAnalogLX[1] = 128;
+        sampledAnalogLY[1] = 128;
+        sampledAnalogRX[1] = 128;
+        sampledAnalogRY[1] = 128;
+    }
 
     if (commitNow) {
         CommitHostPads();
@@ -281,14 +292,21 @@ void InputManager::CommitHostPads() {
     sampledPressLatch[0] = 0;
 
     pad1.padType = sampledPadType[1];
-    pad1.rawButtons = 0;
-    pad1.flags = 0;
-    pad1.hasConnectedPad = 0;
     pad1.analogLX = sampledAnalogLX[1];
     pad1.analogLY = sampledAnalogLY[1];
     pad1.analogRX = sampledAnalogRX[1];
     pad1.analogRY = sampledAnalogRY[1];
-    pad1.Input(0);
+    if (sampledPadType[1] != 0) {
+        // Co-op: pad 1 is connected (see ServiceHostPads).
+        ServiceInput(sampledButtons[1] | sampledPressLatch[1], 1);
+        sampledPressLatch[1] = 0;
+    }
+    else {
+        pad1.rawButtons = 0;
+        pad1.flags = 0;
+        pad1.hasConnectedPad = 0;
+        pad1.Input(0);
+    }
 }
 
 // InputManager::Step (0x8002E6E8)

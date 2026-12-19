@@ -1,3 +1,4 @@
+#include "extra/coop.h"
 #include "ai/behaviour.h"
 #include "ai/activezn.h"
 #include "ai/colfight.h"
@@ -377,7 +378,7 @@ void Behaviour::SetAIHandler(u32 handlerType) {
 s32 Behaviour::CounterAttack() {
     MARKFUNCTION(0x8001EDB4);
 
-    Player* player = Player::s_player;
+    Player* player = Coop::TargetFor(owner);
     s32 currentCounterTarget = player ? player->field484 : 0;
     s32 shouldCounter = 0;
 
@@ -437,7 +438,7 @@ void Behaviour::ButchDMS(Behaviour* self) {
 
     self->InActiveZone();
 
-    Player* player = Player::s_player;
+    Player* player = Coop::TargetFor(self->owner);
     if (!player) {
         return;
     }
@@ -687,7 +688,7 @@ void Behaviour::ButchDMS_Charge(Behaviour* self) {
         return;
     }
 
-    Player* player = Player::s_player;
+    Player* player = Coop::TargetFor(self->owner);
     if (!player) {
         return;
     }
@@ -756,7 +757,7 @@ void Behaviour::GrontarDMS(Behaviour* self) {
         return;
 
     Humanoid* owner = self->owner;
-    Player* player = Player::s_player;
+    Player* player = Coop::TargetFor(self->owner);
     if (!player) {
         return;
     }
@@ -916,7 +917,7 @@ void Behaviour::PaulDMS(Behaviour* self) {
     }
 
     Humanoid* owner = self->owner;
-    Humanoid* player = Player::s_player;
+    Humanoid* player = Coop::TargetFor(self->owner);
     if (!player) {
         return;
     }
@@ -1159,7 +1160,7 @@ void Behaviour::OscarDMS(Behaviour* self) {
         return;
     }
 
-    Humanoid* player = Player::s_player;
+    Humanoid* player = Coop::TargetFor(self->owner);
     if (!player) {
         return;
     }
@@ -1408,7 +1409,7 @@ void Behaviour::OscarHenchmanDMS(Behaviour* self) {
         return;
     }
 
-    Humanoid* player = Player::s_player;
+    Humanoid* player = Coop::TargetFor(self->owner);
     if (!player) {
         return;
     }
@@ -1591,7 +1592,7 @@ void Behaviour::DanteDMS_Phase1(Behaviour* self) {
         return;
     }
 
-    Humanoid* player = Player::s_player;
+    Humanoid* player = Coop::TargetFor(self->owner);
     if (!player) {
         return;
     }
@@ -1705,7 +1706,7 @@ void Behaviour::DanteDMS_Phase2(Behaviour* self) {
         return;
     }
 
-    Humanoid* player = Player::s_player;
+    Humanoid* player = Coop::TargetFor(self->owner);
     if (!player) {
         return;
     }
@@ -1835,7 +1836,7 @@ void Behaviour::DanteDMS_Phase3(Behaviour* self) {
         return;
     }
 
-    Humanoid* player = Player::s_player;
+    Humanoid* player = Coop::TargetFor(self->owner);
     if (!player) {
         return;
     }
@@ -1978,7 +1979,7 @@ s32 Behaviour::BreakOffPathAndFight() {
         return 0;
     }
 
-    Player* player = Player::s_player;
+    Player* player = Coop::TargetFor(owner);
     if (!player) {
         return 0;
     }
@@ -2190,7 +2191,7 @@ void Behaviour::GetBackIntoActiveZone(Behaviour* self) {
         return;
     }
 
-    Player* player = Player::s_player;
+    Player* player = Coop::TargetFor(self->owner);
     if (!player) {
         return;
     }
@@ -2586,7 +2587,7 @@ void Behaviour::ComplexAttack() {
                 owner->moveSpeed = (s32)(s16)animConfigPtr->strafingSpeed;
                 owner->SetDesiredMoveDirection(owner->faceAngle + 0x8000);
                 // PSX 0x80074AEC: keeps the player as target while backing off.
-                owner->SetTarget(Player::s_player);
+                owner->SetTarget(Coop::TargetFor(owner));
                 owner->RequestAction(6);
                 return;
             }
@@ -2616,7 +2617,7 @@ void Behaviour::BackoffAndTaunt(Behaviour* b) {
         return;
     }
 
-    b->owner->FaceThingDesired(Player::s_player);
+    b->owner->FaceThingDesired(Coop::TargetFor(b->owner));
 
     // PSX 0x80075820: this tests the thing type (lhu owner+0x18), not the action state.
     const s32 state = (s32)b->owner->thingType;
@@ -2633,7 +2634,7 @@ void Behaviour::BackoffAndTaunt(Behaviour* b) {
                 b->navDecisionCounter++;
                 b->owner->moveSpeed = (s32)(s16)b->animConfigPtr->strafingSpeed;
                 b->owner->SetDesiredMoveDirection(b->owner->faceAngle + 0x8000);
-                b->owner->SetTarget(Player::s_player);
+                b->owner->SetTarget(Coop::TargetFor(b->owner));
                 b->owner->RequestAction(6);
                 return;
             }
@@ -2642,7 +2643,7 @@ void Behaviour::BackoffAndTaunt(Behaviour* b) {
         b->navDecisionCounter = 0;
     }
     else {
-        const s32 distToPlayer = b->owner->DistanceFromPoint(Player::s_player->pos);
+        const s32 distToPlayer = b->owner->DistanceFromPoint(Coop::TargetFor(b->owner)->pos);
 
         s32 floorDelta = b->LookAheadFloorCheck((s16)0x8000, 50, 256);
         if (floorDelta < 0) {
@@ -2653,7 +2654,7 @@ void Behaviour::BackoffAndTaunt(Behaviour* b) {
         if (distToPlayer < 1500 && floorDelta < NDMS_FLOOR_SAFE_DELTA_THRESHOLD && wallBlocked == 0) {
             b->owner->moveSpeed = (s32)(s16)b->animConfigPtr->strafingSpeed;
             b->owner->SetDesiredMoveDirection(b->owner->faceAngle + 0x8000);
-            b->owner->SetTarget(Player::s_player);
+            b->owner->SetTarget(Coop::TargetFor(b->owner));
             b->owner->RequestAction(6);
             return;
         }
@@ -2687,7 +2688,7 @@ void Behaviour::BackOutOfTheFight(Behaviour* b) {
         return;
     }
 
-    b->owner->FaceThingDesired(Player::s_player);
+    b->owner->FaceThingDesired(Coop::TargetFor(b->owner));
 
     const s32 state = b->owner->actionState;
     const bool inRecoverRange = ((u32)(state - 69) < 4u) || state == 56;
@@ -2710,7 +2711,7 @@ void Behaviour::BackOutOfTheFight(Behaviour* b) {
             b->navDecisionCounter++;
             b->owner->moveSpeed = (s32)(s16)b->animConfigPtr->strafingSpeed;
             b->owner->SetDesiredMoveDirection(b->owner->faceAngle + 0x8000);
-            b->owner->SetTarget(Player::s_player);
+            b->owner->SetTarget(Coop::TargetFor(b->owner));
             b->owner->RequestAction(6);
             return;
         }
@@ -2730,7 +2731,7 @@ void Behaviour::NDMS(Behaviour* b) {
 
     Humanoid* owner = b->owner;
     b->currentPath = nullptr;
-    owner->FaceThingDesired(Player::s_player);
+    owner->FaceThingDesired(Coop::TargetFor(owner));
 
     s32 desiredMoveDir = owner->faceAngle;
     s32 randomCircling = 0;
@@ -2742,7 +2743,7 @@ void Behaviour::NDMS(Behaviour* b) {
         return;
     }
 
-    Player* player = Player::s_player;
+    Player* player = Coop::TargetFor(b->owner);
     if (!player) {
         return;
     }
@@ -3223,7 +3224,7 @@ s32 Behaviour::NavigateWorld(s32& moveDirection) {
             wallAngle = (wallNormal.z < 1) ? 0x8000 : 0;
         }
 
-        const LVector playerPos = Player::s_player ? Player::s_player->pos : owner->pos;
+        const LVector playerPos = Coop::TargetFor(owner) ? Coop::TargetFor(owner)->pos : owner->pos;
 
         s32 turnDegrees = 0;
         if (wallNormal.x != 0) {
@@ -3346,7 +3347,7 @@ s32 Behaviour::NavigateEnemies(s32 mode) {
         for (s32 i = 0; i < FIGHTING_COLLISION_MAX; i++) {
             Humanoid* other = humans[i];
             // PSX 0x80076DA8: the player is in this array too and is skipped.
-            if (!other || other == Player::s_player || other == owner) {
+            if (!other || Coop::IsPlayer(other) || other == owner) {
                 continue;
             }
 

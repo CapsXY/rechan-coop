@@ -1,5 +1,6 @@
 #include "ai/colfight.h"
 #include "ai/humanoid.h"
+#include "extra/coop.h"
 #include "gen/psxmath_helpers.h"
 #include "p3d/p3dmath.h"
 
@@ -275,6 +276,11 @@ s32 CheckAttack(
     for (s32 i = 0; i < FIGHTING_COLLISION_MAX; ++i) {
         Humanoid* target = g_fightArray[i];
         if (!target || target == source) {
+            continue;
+        }
+
+        // Co-op: the two players never hit each other.
+        if (Coop::IsFriendlyHit(source, target)) {
             continue;
         }
 

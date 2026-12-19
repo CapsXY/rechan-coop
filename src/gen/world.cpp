@@ -4,6 +4,7 @@
 #include "ai/obstacle.h"
 #include "ai/player.h"
 #include "gen/world.h"
+#include "extra/coop.h"
 #include "gen/ai.h"
 #include "gen/camera.h"
 #include "gen/backg.h"
@@ -1532,6 +1533,17 @@ static s32 SwitchPlayerDeathVol(Thing* thing, u32 argc, const char** argv) {
     s32 deathType = -1;
     if (argc > 0 && argv && argv[0]) {
         deathType = atol(argv[0]);
+    }
+
+    // Co-op: player 2 in a death volume must not run the level death script.
+    if (thing == static_cast<Thing*>(Coop::GetP2())) {
+        Coop::RequestP2Respawn(argc > 0 && argv && argv[0] ? "death volume" : "death volume (no type)");
+        return 1;
+    }
+
+    if (thing->thingType == AITypes::TT_PLAYER) {
+        LOG_ALWAYS("[Coop] player 1 entered a death volume (type %d) at (%d, %d, %d)",
+                   deathType, thing->pos.x, thing->pos.y, thing->pos.z);
     }
 
     if (thing->thingType != AITypes::TT_PLAYER) {

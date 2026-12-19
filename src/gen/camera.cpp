@@ -1,3 +1,4 @@
+#include "extra/coop.h"
 #include "common.h"
 #include "gen/camera.h"
 #include "gen/control.h"
@@ -849,6 +850,13 @@ void Camera::FollowPath() {
     LVector targetWorldPos = {};
     target->GetViewSpot(nullptr, &targetWorldPos);
 
+    // Co-op: follow the midpoint between the two players.
+    LVector coopOffset = {};
+    Coop::GetCameraFocusOffset(target, coopOffset);
+    targetWorldPos.x += coopOffset.x;
+    targetWorldPos.y += coopOffset.y;
+    targetWorldPos.z += coopOffset.z;
+
     // Find two closest camera rail nodes to target position
     DBCameraPathNode* nodeA = nullptr;
     DBCameraPathNode* nodeB = nullptr;
@@ -1004,6 +1012,9 @@ void Camera::FollowPath() {
     curPos.y += (s32)(((s64)normY * angleYInterp) >> 16);
     curPos.z += (s32)(((s64)normZ * angleYInterp) >> 16);
 
+    // Co-op: pull the eye back as the players separate (both stay on screen).
+    Coop::PullCameraBack(target, curPos, prevTargetPos);
+
     // PSX: if lookAtMode is set, snap camera and compute angles
     if (lookAtMode) {
         // Copy prevTargetPos to targetPos (look-at target for LookAtTarget)
@@ -1039,6 +1050,16 @@ void Camera::RigidCam() {
     LVector viewPos = {};
     targetThing->GetViewSpot(&viewPos, &prevTargetPos);
 
+    // Co-op: follow the midpoint between the two players.
+    LVector coopOffset = {};
+    Coop::GetCameraFocusOffset(targetThing, coopOffset);
+    viewPos.x += coopOffset.x;
+    viewPos.y += coopOffset.y;
+    viewPos.z += coopOffset.z;
+    prevTargetPos.x += coopOffset.x;
+    prevTargetPos.y += coopOffset.y;
+    prevTargetPos.z += coopOffset.z;
+
     s32 followAngle = orientAngles.y;
     s32 deltaToZero = -followAngle;
     if (followAngle != 0) {
@@ -1069,6 +1090,9 @@ void Camera::RigidCam() {
 
     s32 sinYaw90 = rmSin16(followAngle + 0x4000);
     curPos.z = viewPos.z - fixmul16(sinYaw90, RESTING_DIST);
+
+    // Co-op: pull the eye back as the players separate.
+    Coop::PullCameraBack(targetThing, curPos, prevTargetPos);
 }
 
 

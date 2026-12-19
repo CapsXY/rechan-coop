@@ -2,6 +2,7 @@
 #include "p3d/context.h"
 #include "p3d/fileio.h"
 #include "p3d/input.h"
+#include "extra/coop.h"
 #include "p3d/inventory.h"
 #include "p3d/loadmanager.h"
 #include "p3d/texture.h"
@@ -305,6 +306,8 @@ int main(int argc, char** argv) {
     if (!g_actionInput) {
         g_actionInput = new ActionInput();
     }
+    // Co-op: keyboard/mouse -> player 1, gamepad -> player 2.
+    g_actionInput->SetSplitDevices(Coop::IsEnabled());
     if (!g_textManager) {
         g_textManager = new TextManager();
         g_textManager->Init();

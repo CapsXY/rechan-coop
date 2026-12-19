@@ -184,6 +184,13 @@ public:
     bool UsesAnalogPad() const { return gamepadActive; }
     void GetPadAnalog(u8& lx, u8& ly, u8& rx, u8& ry) const;
 
+    // Co-op: when split, keyboard/mouse drive pad 0 and the gamepad drives pad 1.
+    void SetSplitDevices(bool split) { splitDevices = split; }
+    bool IsSplitDevices() const { return splitDevices; }
+    u32 GetPad2Buttons(bool menuActionsEnabled) const;
+    bool Pad2Connected() const { return pad2Connected; }
+    void GetPad2Analog(u8& lx, u8& ly, u8& rx, u8& ry) const;
+
 private:
     InputState states[ACTION_COUNT] = {};
     ActionBinding bindings[ACTION_COUNT] = {};
@@ -205,7 +212,18 @@ private:
     s32 triggeredMouseButtonThisFrame = MouseBtn::NONE;
     s32 scrollDelta = 0;
 
-    bool PollAction(Action action, PlatformInput* platform) const;
+    // Co-op split state (gamepad-only view of the bindings).
+    InputState gpStates[ACTION_COUNT] = {};
+    bool splitDevices = false;
+    bool pad2Connected = false;
+    s32 gpMoveX = 0;
+    s32 gpMoveY = 0;
+    s32 gpLookX = 0;
+    s32 gpLookY = 0;
+
+    enum : s32 { kSourceDesktop = 1, kSourceGamepad = 2, kSourceAll = 3 };
+    bool PollAction(Action action, PlatformInput* platform, s32 sources = kSourceAll) const;
+    static u32 BuildPadButtons(const InputState* st, bool menuActionsEnabled);
 };
 
 extern ActionInput* g_actionInput;
