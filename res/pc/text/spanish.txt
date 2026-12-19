@@ -640,3 +640,33 @@ Mundo Espejo:
 
 [0xC131692D]
 Pulsa <ACT:OPEN_CLOSE_MENU> para abrir el menu principal.
+
+[FE_COOP]
+Cooperativo:
+
+[FE_COOP_P1]
+Jugador 1:
+
+[FE_COOP_P2]
+Jugador 2:
+
+[FE_COOP_KB]
+Teclado
+
+[FE_COOP_GP1]
+Mando 1
+
+[FE_COOP_GP2]
+Mando 2
+
+[FE_COOP_P2NAME]
+JACKIE 2
+
+[FE_COOP_JOIN]
+PULSA START PARA UNIRTE
+
+[FE_COOP_JOINKB]
+PULSA ESC PARA UNIRTE
+
+[FE_COOP_KO]
+K.O. - VUELVE CUANDO JACKIE 1 PIERDA UNA VIDA

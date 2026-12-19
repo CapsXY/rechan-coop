@@ -13,6 +13,7 @@
 #include "extra/shadowcsm.h"
 #include "extra/controllerpromptstyle.h"
 #include "extra/fecustommenumgr.h"
+#include "extra/coop.h"
 
 #include <filesystem>
 #include <string>
@@ -285,6 +286,30 @@ static void SetShockEnabledSetting(s32 value) {
     SetShock(value ? 1 : 0);
 }
 
+static s32 GetCoopEnabledSetting() {
+    return Coop::GetEnabledSetting() ? 1 : 0;
+}
+
+static void SetCoopEnabledSetting(s32 value) {
+    Coop::SetEnabledSetting(value != 0);
+}
+
+static s32 GetCoopP1DeviceSetting() {
+    return Coop::GetPlayerDevice(0);
+}
+
+static void SetCoopP1DeviceSetting(s32 value) {
+    Coop::SetPlayerDevice(0, value);
+}
+
+static s32 GetCoopP2DeviceSetting() {
+    return Coop::GetPlayerDevice(1);
+}
+
+static void SetCoopP2DeviceSetting(s32 value) {
+    Coop::SetPlayerDevice(1, value);
+}
+
 static s32 GetScreenModeSetting() {
     if (g_display) {
         return g_display->GetScreenMode();
@@ -390,6 +415,11 @@ static const SettingDef kSettingDefs[] = {
     { "controls", "shock",         0, 0,   1, GetShockEnabledSetting, SetShockEnabledSetting },
     { "controls", "prompt_style", (s32)kDefaultControllerPromptStyle, 0, (s32)ControllerPromptStyle_Count - 1,
       GetControllerPromptStyleSetting, SetControllerPromptStyleSetting },
+    { "coop", "enabled",           1, 0,   1, GetCoopEnabledSetting, SetCoopEnabledSetting },
+    { "coop", "player1_device",    (s32)InputDevice_Keyboard, 0, (s32)InputDevice_Count - 1,
+      GetCoopP1DeviceSetting, SetCoopP1DeviceSetting },
+    { "coop", "player2_device",    (s32)InputDevice_Gamepad1, 0, (s32)InputDevice_Count - 1,
+      GetCoopP2DeviceSetting, SetCoopP2DeviceSetting },
     { "display", "screen_mode",     2, 0,   2, GetScreenModeSetting,  SetScreenModeSetting },
     { "display", "vsync",          1, 0,   1, GetVsyncSetting,       SetVsyncSetting },
     { "display", "frame_rate",    30, 0, 120, GetFrameRateSetting,   SetFrameRateSetting },

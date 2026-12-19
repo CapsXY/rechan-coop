@@ -307,7 +307,7 @@ int main(int argc, char** argv) {
         g_actionInput = new ActionInput();
     }
     // Co-op: keyboard/mouse -> player 1, gamepad -> player 2.
-    g_actionInput->SetSplitDevices(Coop::IsEnabled());
+    Coop::ApplyInputSettings();
     if (!g_textManager) {
         g_textManager = new TextManager();
         g_textManager->Init();

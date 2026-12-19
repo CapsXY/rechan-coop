@@ -57,6 +57,12 @@ public:
     static constexpr float STICK_DEADZONE = 0.15f;
     static constexpr float TRIGGER_THRESHOLD = 0.5f;
 
+    // Co-op: a second gamepad (index 1). Index 0 is the gamepad above.
+    bool IsPadConnected(int pad) const;
+    bool IsPadButtonDown(int pad, int button) const;
+    float GetPadAxis(int pad, int axis) const;          // raw axis
+    float GetPadStick(int pad, int axis) const;         // stick axis with deadzone
+
     // Register a keyboard key for tracking (so HasAnyKeyboardInput detects it)
     void TrackKey(int key);
 
@@ -78,6 +84,10 @@ private:
     bool gpButtonsPrev[15] = {};
     bool gpButtonsCurr[15] = {};
     float gpAxes[6] = {};
+
+    bool gamepad2Connected = false;
+    bool gp2Buttons[15] = {};
+    float gp2Axes[6] = {};
 
     float ApplyDeadzone(float value, float deadzone) const;
 };

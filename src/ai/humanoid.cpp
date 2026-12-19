@@ -1381,6 +1381,9 @@ void Humanoid::Think() {
 void Humanoid::Draw() {
     MARKFUNCTION(0x80063A88);
 
+    // Co-op: player 2 wears a black shirt (its shirt palettes are swapped while it is drawn).
+    const Coop::ShirtScope coopShirt(this);
+
     LVector drawPos = pos;
     LVector drawOrient = orientation;
 

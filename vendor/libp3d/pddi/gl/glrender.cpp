@@ -2440,6 +2440,35 @@ void glGamepad::Poll() {
     }
 }
 
+bool glGamepad::PollSecond(bool* buttons15, float* axes6) {
+#if defined(P3D_USE_VENDORED_SDL2)
+    return glGamepadPollSecondState(buttons15, axes6);
+#else
+    // GLFW: the second connected gamepad after the primary one.
+    bool skippedPrimary = false;
+    for (int jid = GLFW_JOYSTICK_1; jid <= GLFW_JOYSTICK_LAST; jid++) {
+        if (!glfwJoystickIsGamepad(jid)) {
+            continue;
+        }
+        if (!skippedPrimary) {
+            skippedPrimary = true;
+            continue;
+        }
+        GLFWgamepadstate state;
+        if (glfwGetGamepadState(jid, &state)) {
+            for (int b = 0; b < GamepadButton::COUNT; b++) {
+                buttons15[b] = (state.buttons[b] == GLFW_PRESS);
+            }
+            for (int a = 0; a < GamepadAxis::COUNT; a++) {
+                axes6[a] = state.axes[a];
+            }
+            return true;
+        }
+    }
+    return false;
+#endif
+}
+
 bool glGamepad::IsButtonDown(int button) const {
     if (button < 0 || button >= GamepadButton::COUNT) {
         return false;

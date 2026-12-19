@@ -347,6 +347,8 @@ public:
     virtual float GetAxis(int axis) const = 0;
     virtual bool SupportsVibration() const = 0;
     virtual bool SetVibration(float lowFrequency, float highFrequency) = 0;
+    // Co-op: state of a second controller, if the backend supports one.
+    virtual bool PollSecond(bool* /*buttons15*/, float* /*axes6*/) { return false; }
 };
 
 // pddiDevice - factory for all pddi objects

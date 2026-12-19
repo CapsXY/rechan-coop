@@ -9,6 +9,7 @@
 #include "gen/database.h"
 #include "gen/path.h"
 #include "p3d/p3dmath.h"
+#include "extra/coop.h"
 
 // SubZoneVolume
 
@@ -273,7 +274,9 @@ s32 ActiveZone::DoAICheck(LinearPath* path, s32 nodeIndex, Humanoid* humanoid) {
             case '5':
             {
                 ActiveZone* az = g_ai ? static_cast<ActiveZone*>(g_ai->activeZoneList.FindNodeCRC((u32)value, nullptr)) : nullptr;
-                pass = (az != nullptr) && az->IsInActiveZone(Player::s_player);
+                // Co-op: either player inside the zone activates it.
+                pass = (az != nullptr) && (az->IsInActiveZone(Player::s_player)
+                    || (Coop::IsP2InPlay() && az->IsInActiveZone(Coop::GetP2())));
                 break;
             }
 
@@ -283,7 +286,8 @@ s32 ActiveZone::DoAICheck(LinearPath* path, s32 nodeIndex, Humanoid* humanoid) {
             {
                 any678 = 1;
                 SubZoneVolume* szv = static_cast<SubZoneVolume*>(subZoneList.FindNodeCRC((u32)value, nullptr));
-                pass678 |= (szv != nullptr) ? (szv->IsInSubZoneVolume(Player::s_player) ? 1 : 0) : 0;
+                pass678 |= (szv != nullptr) ? ((szv->IsInSubZoneVolume(Player::s_player)
+                    || (Coop::IsP2InPlay() && szv->IsInSubZoneVolume(Coop::GetP2()))) ? 1 : 0) : 0;
                 break;
             }
 
@@ -529,7 +533,7 @@ s32 ActiveZone::DoActionsAtNode(LinearPath* path, s32 nodeIndex, Humanoid* human
             }
 
             case 'm':
-                humanoid->SetTarget(Player::s_player);
+                humanoid->SetTarget(Coop::TargetFor(humanoid));
                 break;
 
             case 'n':
@@ -538,7 +542,7 @@ s32 ActiveZone::DoActionsAtNode(LinearPath* path, s32 nodeIndex, Humanoid* human
             case 'o':
                 humanoid->SetTauntAnim(nodeAttrib->GetAttrib('o'));
                 if (humanoid->actionState != AS_TAUNT_PAUSE) {
-                    humanoid->FaceThingDesired(Player::s_player);
+                    humanoid->FaceThingDesired(Coop::TargetFor(humanoid));
                     humanoid->SetActionState(AS_TAUNT_ENTRY, 0);
                 }
                 break;

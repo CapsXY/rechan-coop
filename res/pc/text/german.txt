@@ -640,3 +640,33 @@ Spiegelwelt:
 
 [0xC131692D]
 Druecke <ACT:OPEN_CLOSE_MENU>, um das Hauptmenue zu oeffnen.
+
+[FE_COOP]
+Koop:
+
+[FE_COOP_P1]
+Spieler 1:
+
+[FE_COOP_P2]
+Spieler 2:
+
+[FE_COOP_KB]
+Tastatur
+
+[FE_COOP_GP1]
+Gamepad 1
+
+[FE_COOP_GP2]
+Gamepad 2
+
+[FE_COOP_P2NAME]
+JACKIE 2
+
+[FE_COOP_JOIN]
+START ZUM BEITRETEN
+
+[FE_COOP_JOINKB]
+ESC ZUM BEITRETEN
+
+[FE_COOP_KO]
+K.O. - ZURUECK WENN JACKIE 1 EIN LEBEN VERLIERT

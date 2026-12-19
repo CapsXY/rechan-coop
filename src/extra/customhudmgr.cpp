@@ -24,6 +24,7 @@
 #include "pddi/pdditex.h"
 #include "xclib/xclib.h"
 #include "extra/fecustommenumgr.h"
+#include "extra/coop.h"
 
 static const char* kHudBodyFontName = "Menu";
 static const char* kHudTitleFontName = "HUDTitle";
@@ -1521,6 +1522,9 @@ void CustomHudMgr::DrawGameplayHud(const HUD& hud) {
         m_playerHealthShakeTimer = 0.0f;
     }
 
+    // Co-op: player 2 card (always shown in gameplay, so "Press Start" is visible).
+    DrawCoopPlayer2Card();
+
     // Boss and foe bars are independent: a boss fight keeps its bar active
     // for the whole encounter, while the regular foe bar only shows up when
     // that enemy has actually been hit. Both can be on screen at once.
@@ -1632,6 +1636,82 @@ void CustomHudMgr::DrawPlayerHealthCard(const HUD& hud) {
         }
     }
 
+}
+
+// Co-op: player 2 under player 1's card. A health bar while player 2 plays,
+// otherwise a "press Start to join" or a knocked-out notice.
+void CustomHudMgr::DrawCoopPlayer2Card() {
+    static const f32 kP2NameY = kPlayerHealthNameY + 22.0f;
+    static const f32 kP2BarY = kPlayerHealthBarY + 22.0f;
+
+    int health = 0;
+    int maxHealth = 1;
+    const Coop::HudP2 state = Coop::GetHudState(health, maxHealth);
+    if (state == Coop::HudP2::None) {
+        return;
+    }
+
+    const char* nameText = g_customText.GetString("FE_COOP_P2NAME");
+    if (!nameText || nameText[0] == 0) {
+        nameText = "JACKIE 2";
+    }
+
+    if (state != Coop::HudP2::Playing) {
+        m_p2HealthRatio = -1.0f;
+        m_p2HealthDamageRatio = -1.0f;
+        m_p2DamageHoldTimer = 0.0f;
+        m_p2HealthShakeTimer = 0.0f;
+
+        const bool join = (state == Coop::HudP2::PressStart);
+        const char* token = join ? (Coop::IsP2OnKeyboard() ? "FE_COOP_JOINKB" : "FE_COOP_JOIN") : "FE_COOP_KO";
+        const char* text = g_customText.GetString(token);
+        if (!text || text[0] == 0) {
+            text = join ? "PRESS START TO JOIN" : "K.O.";
+        }
+        char line[160];
+        std::snprintf(line, sizeof(line), "%s - %s", nameText, text);
+
+        // "Press Start" pulses; the knocked-out notice is dimmed.
+        u8 alpha = 200;
+        if (join) {
+            const f32 pulse = 0.5f + 0.5f * std::sin(HudAnimSeconds() * 4.0f);
+            alpha = (u8)(110.0f + 145.0f * pulse);
+        }
+        if (BeginHudText(GetHudTitleFontName(), kPlayerHealthNameScale, TextAlign_Left,
+                         kPlayerHealthNameR, kPlayerHealthNameG, kPlayerHealthNameB, alpha,
+                         true, false)) {
+            g_textManager->SetFontByName("Menu");
+            g_textManager->PrintString(line, HudX(kPlayerHealthNameX), HudY(kP2NameY));
+        }
+        return;
+    }
+
+    if (BeginHudText(GetHudTitleFontName(), kPlayerHealthNameScale, TextAlign_Left,
+                     kPlayerHealthNameR, kPlayerHealthNameG, kPlayerHealthNameB, kPlayerHealthNameA,
+                     true, false)) {
+        g_textManager->SetFontByName("Menu");
+        g_textManager->PrintString(nameText, HudX(kPlayerHealthNameX), HudY(kP2NameY));
+    }
+
+    const f32 ratio = Clamp01((f32)health / (f32)(maxHealth > 0 ? maxHealth : 1));
+    const f32 dt = GetHudDeltaSeconds();
+    bool damageTriggered = false;
+    UpdateDelayedHealthRatio(ratio, dt, &m_p2HealthRatio, &m_p2HealthDamageRatio,
+                             &m_p2DamageHoldTimer, &damageTriggered);
+    UpdateDamageShakeTimer(dt, damageTriggered, &m_p2HealthShakeTimer);
+    const f32 shakeX = GetDamageShakeOffset(m_p2HealthShakeTimer, kPlayerHealthShakeAmpX, 0.0f);
+    const f32 shakeY = GetDamageShakeOffset(m_p2HealthShakeTimer, kPlayerHealthShakeAmpY, kPlayerHealthShakePhaseY);
+
+    const f32 drawX = HudX(kPlayerHealthBarX) + shakeX;
+    const f32 drawY = HudY(kP2BarY) + shakeY;
+    const f32 drawW = HudW(kPlayerHealthBarW);
+    const f32 drawH = HudH(kPlayerHealthBarH);
+
+    DrawProgressBar(drawX, drawY, drawW, drawH, m_p2HealthRatio);
+    DrawHealthDamageDelta(drawX, drawY, drawW, drawH,
+                          m_p2HealthRatio, m_p2HealthDamageRatio,
+                          kHealthDamageDeltaR, kHealthDamageDeltaG, kHealthDamageDeltaB, kHealthDamageDeltaA,
+                          kHealthDamageDeltaTopR, kHealthDamageDeltaTopG, kHealthDamageDeltaTopB, kHealthDamageDeltaTopA);
 }
 
 // Shared by DrawBossHealthCard/DrawFoeHealthCard: animates and draws one

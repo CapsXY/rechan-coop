@@ -326,8 +326,9 @@ Player::~Player() {
 // PSX: Think__6Player (PLAYER.CPP:1155)
 void Player::Think() {
     MARKFUNCTION(0x8002FE30);
-    if (this == Coop::GetP2() && Coop::ConsumeP2Respawn()) {
-        Coop::RespawnP2BesidePlayer1();
+    // Co-op: a knocked out player 2 is out of the scene until player 1 loses a life.
+    if (Coop::SkipP2Think(this)) {
+        return;
     }
 #if NEW_CHEATS
     if (IsCheatEnabled(CheatOption::GodMode)) health = maxHealth;
@@ -2886,11 +2887,11 @@ void Player::_Dead() {
     MARKFUNCTION(0x80033858);
 
     // Co-op: player 2 dying must not run the death script (it costs a life and
-    // reloads the level). Player 2 just reappears beside player 1.
+    // reloads the level). Player 2 is knocked out until player 1 loses a life.
     if (this == Coop::GetP2()) {
         if (!field620) {
             field620 = 1;
-            Coop::RequestP2Respawn("_Dead");
+            Coop::OnP2Died("_Dead");
         }
         return;
     }

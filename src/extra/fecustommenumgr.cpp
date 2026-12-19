@@ -40,6 +40,7 @@
 #include "extra/dialogpreview.h"
 #include "extra/prompticons.h"
 #include "extra/shadowcsm.h"
+#include "extra/coop.h"
 
 feCustomMenuMgr* g_feCustomMenuMgr = nullptr;
 
@@ -630,6 +631,9 @@ void feCustomMenuMgr::BuildPages() {
         Toggle("FE_CSH", EntryBinding_Shock),
         List("FE_CCF", EntryBinding_PlayerConfig, 1, 0, 2),
         List("FE_BPTS", EntryBinding_ControllerPromptStyle, 1, 0, ControllerPromptStyle_Count - 1),
+        Toggle("FE_COOP", EntryBinding_CoopEnabled),
+        List("FE_COOP_P1", EntryBinding_CoopP1Device, 1, 0, InputDevice_Count - 1),
+        List("FE_COOP_P2", EntryBinding_CoopP2Device, 1, 0, InputDevice_Count - 1),
         Button("FE_BCK", EntryEvent_Back),
                }, 0, 42);
 
@@ -2755,7 +2759,9 @@ void feCustomMenuMgr::Adjust(s32 dir) {
         ApplyValue(*e, v);
     }
     else if (e->type == EntryType_List) {
-        if (e->binding == EntryBinding_PlayerConfig) {
+        if (e->binding == EntryBinding_PlayerConfig
+            || e->binding == EntryBinding_CoopP1Device
+            || e->binding == EntryBinding_CoopP2Device) {
             const s32 v = WrapStepValue(GetBoundValue(*e), e->step, e->lo, e->hi, dir);
             ApplyValue(*e, v);
             return;
@@ -2863,6 +2869,9 @@ s32 feCustomMenuMgr::GetBoundValue(const Entry& e) const {
         case EntryBinding_Shock: return GetShock() ? 1 : 0;
         case EntryBinding_PlayerConfig: return g_inputManager ? (s32)g_inputManager->GetPlayerConfig() : 0;
         case EntryBinding_ControllerPromptStyle: return ControllerPromptManager::GetStyle();
+        case EntryBinding_CoopEnabled: return Coop::GetEnabledSetting() ? 1 : 0;
+        case EntryBinding_CoopP1Device: return Coop::GetPlayerDevice(0);
+        case EntryBinding_CoopP2Device: return Coop::GetPlayerDevice(1);
         case EntryBinding_Language: return (s32)g_customText.GetLanguage();
         case EntryBinding_DisplayResolution: return g_display ? g_display->GetResolutionIndex() : 0;
         case EntryBinding_DisplayScreenMode: return g_display ? g_display->GetScreenMode() : Display::GetDefaultScreenMode();
@@ -2942,6 +2951,15 @@ void feCustomMenuMgr::ApplyValue(const Entry& e, s32 v) {
                 }
             }
         }
+    }
+    else if (e.binding == EntryBinding_CoopEnabled) {
+        Coop::SetEnabledSetting(v != 0);
+    }
+    else if (e.binding == EntryBinding_CoopP1Device) {
+        Coop::SetPlayerDevice(0, v);
+    }
+    else if (e.binding == EntryBinding_CoopP2Device) {
+        Coop::SetPlayerDevice(1, v);
     }
     else if (e.binding == EntryBinding_Language) {
         if (v < 0 || v >= (s32)NumLanguages) {
@@ -5323,6 +5341,23 @@ void feCustomMenuMgr::RenderCurrentPage() {
                                             selected ? selectedColor.GetGreen8() : normalColor.GetGreen8(),
                                             selected ? selectedColor.GetBlue8() : normalColor.GetBlue8());
                     g_textManager->PrintString(langText, valueScreenX, rowScreenY);
+                }
+                else if (item.binding == EntryBinding_CoopP1Device || item.binding == EntryBinding_CoopP2Device) {
+                    const s32 device = GetBoundValue(item);
+                    const char* deviceToken = (device == InputDevice_Gamepad1) ? "FE_COOP_GP1"
+                        : (device == InputDevice_Gamepad2) ? "FE_COOP_GP2"
+                        : "FE_COOP_KB";
+                    const char* deviceText = Localize(deviceToken);
+
+                    if (!deviceText) {
+                        continue;
+                    }
+
+                    g_textManager->SetAlignment(TextAlign_Right);
+                    g_textManager->SetColor(selected ? selectedColor.GetRed8() : normalColor.GetRed8(),
+                                            selected ? selectedColor.GetGreen8() : normalColor.GetGreen8(),
+                                            selected ? selectedColor.GetBlue8() : normalColor.GetBlue8());
+                    g_textManager->PrintString(deviceText, valueScreenX, rowScreenY);
                 }
             }
             else if (item.type == EntryType_Slider && item.binding != EntryBinding_None) {

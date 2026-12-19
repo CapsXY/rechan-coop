@@ -7,6 +7,7 @@
 #include "gen/colsect.h"
 #include "ai/obstacle_shared.h"
 #include "snd/platsnd.h"
+#include "extra/coop.h"
 
 // PSX: ANIM_CRUSH_HEIGHT (gp+0xC24, 0x800DD570)
 static constexpr s32 ANIM_CRUSH_HEIGHT = 100;
@@ -263,7 +264,7 @@ void Crusher::HandleHumanoidCollision(Humanoid* hum) {
 
     field128 += ANIM_CRUSH_HEIGHT;
 
-    if (hum == Player::s_player) {
+    if (Coop::IsPlayer(hum)) {
         field120 = 1;
     }
     else {

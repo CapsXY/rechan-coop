@@ -483,6 +483,7 @@ public:
     float GetAxis(int axis) const override;
     bool SupportsVibration() const override;
     bool SetVibration(float lowFrequency, float highFrequency) override;
+    bool PollSecond(bool* buttons15, float* axes6) override;
 
 private:
     bool connected = false;

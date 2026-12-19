@@ -1537,7 +1537,7 @@ static s32 SwitchPlayerDeathVol(Thing* thing, u32 argc, const char** argv) {
 
     // Co-op: player 2 in a death volume must not run the level death script.
     if (thing == static_cast<Thing*>(Coop::GetP2())) {
-        Coop::RequestP2Respawn(argc > 0 && argv && argv[0] ? "death volume" : "death volume (no type)");
+        Coop::OnP2Died(argc > 0 && argv && argv[0] ? "death volume" : "death volume (no type)");
         return 1;
     }
 

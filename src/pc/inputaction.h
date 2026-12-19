@@ -29,6 +29,14 @@ enum GameAction : s32 {
     GA_AI_DIVE_ROLL = 21,
 };
 
+// Co-op: physical input devices a player can be assigned to.
+enum InputDevice : s32 {
+    InputDevice_Keyboard = 0,  // keyboard + mouse
+    InputDevice_Gamepad1 = 1,  // first connected gamepad
+    InputDevice_Gamepad2 = 2,  // second connected gamepad
+    InputDevice_Count = 3,
+};
+
 // Input actions - abstract game inputs that can be bound to keyboard or gamepad.
 // The game queries these directly. No PSX pad bit emulation.
 enum Action : s32 {
@@ -184,12 +192,23 @@ public:
     bool UsesAnalogPad() const { return gamepadActive; }
     void GetPadAnalog(u8& lx, u8& ly, u8& rx, u8& ry) const;
 
-    // Co-op: when split, keyboard/mouse drive pad 0 and the gamepad drives pad 1.
+    // Co-op: when split, each player reads only its own device: player 1
+    // drives pad 0, player 2 drives pad 1. Menu actions are accepted from
+    // every device, so anyone can pause and navigate menus.
     void SetSplitDevices(bool split) { splitDevices = split; }
     bool IsSplitDevices() const { return splitDevices; }
+    // player: 0 or 1. Assigning a device already used by the other player
+    // swaps the two players' devices.
+    void SetPlayerDevice(s32 player, s32 device);
+    s32 GetPlayerDevice(s32 player) const { return player == 0 ? p1Device : p2Device; }
+    bool IsDeviceConnected(s32 device) const;
     u32 GetPad2Buttons(bool menuActionsEnabled) const;
     bool Pad2Connected() const { return pad2Connected; }
     void GetPad2Analog(u8& lx, u8& ly, u8& rx, u8& ry) const;
+    // Player 2's "Start" (the pause binding on its device) this frame.
+    bool P2StartJustPressed() const;
+    // While set, player 2's Start does not pause the game (it joins instead).
+    void SetP2StartReserved(bool reserved) { p2StartReserved = reserved; }
 
 private:
     InputState states[ACTION_COUNT] = {};
@@ -212,17 +231,22 @@ private:
     s32 triggeredMouseButtonThisFrame = MouseBtn::NONE;
     s32 scrollDelta = 0;
 
-    // Co-op split state (gamepad-only view of the bindings).
-    InputState gpStates[ACTION_COUNT] = {};
+    // Co-op split state: one view of the bindings per physical device.
+    InputState devStates[InputDevice_Count][ACTION_COUNT] = {};
+    bool devConnected[InputDevice_Count] = {};
+    s32 devMoveX[InputDevice_Count] = {};
+    s32 devMoveY[InputDevice_Count] = {};
+    s32 devLookX[InputDevice_Count] = {};
+    s32 devLookY[InputDevice_Count] = {};
     bool splitDevices = false;
     bool pad2Connected = false;
-    s32 gpMoveX = 0;
-    s32 gpMoveY = 0;
-    s32 gpLookX = 0;
-    s32 gpLookY = 0;
+    bool p2StartReserved = false;
+    s32 p1Device = InputDevice_Keyboard;
+    s32 p2Device = InputDevice_Gamepad1;
 
-    enum : s32 { kSourceDesktop = 1, kSourceGamepad = 2, kSourceAll = 3 };
-    bool PollAction(Action action, PlatformInput* platform, s32 sources = kSourceAll) const;
+    bool PollAction(Action action, PlatformInput* platform) const;
+    bool PollDeviceAction(Action action, PlatformInput* platform, s32 device) const;
+    void UpdateSplitDevices(PlatformInput* platform);
     static u32 BuildPadButtons(const InputState* st, bool menuActionsEnabled);
 };
 

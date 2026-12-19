@@ -59,6 +59,12 @@ private:
     f32 m_foeHealthDamageRatio = -1.0f;
     f32 m_foeDamageHoldTimer = 0.0f;
     f32 m_foeHealthShakeTimer = 0.0f;
+
+    // Co-op: player 2 health bar (under player 1's).
+    f32 m_p2HealthRatio = -1.0f;
+    f32 m_p2HealthDamageRatio = -1.0f;
+    f32 m_p2DamageHoldTimer = 0.0f;
+    f32 m_p2HealthShakeTimer = 0.0f;
     const Thing* m_foeAnimTarget = nullptr;
 
     f32 m_gameplayHudAlpha = 1.0f;
@@ -113,6 +119,7 @@ private:
 
     void DrawGameplayHud(const HUD& hud);
     void DrawPlayerHealthCard(const HUD& hud);
+    void DrawCoopPlayer2Card();
     void DrawBossHealthCard(const HUD& hud);
     void DrawFoeHealthCard(const HUD& hud);
     void DrawInventoryCard(const HUD& hud);

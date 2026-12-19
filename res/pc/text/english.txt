@@ -640,3 +640,33 @@ Mirror World:
 
 [0xC131692D]
 Press <ACT:OPEN_CLOSE_MENU> to open the main menu.
+
+[FE_COOP]
+Co-op:
+
+[FE_COOP_P1]
+Player 1:
+
+[FE_COOP_P2]
+Player 2:
+
+[FE_COOP_KB]
+Keyboard
+
+[FE_COOP_GP1]
+Gamepad 1
+
+[FE_COOP_GP2]
+Gamepad 2
+
+[FE_COOP_P2NAME]
+JACKIE 2
+
+[FE_COOP_JOIN]
+PRESS START TO JOIN
+
+[FE_COOP_JOINKB]
+PRESS ESC TO JOIN
+
+[FE_COOP_KO]
+K.O. - BACK WHEN JACKIE 1 LOSES A LIFE

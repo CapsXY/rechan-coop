@@ -87,6 +87,9 @@ enum EntryBinding : u8 {
     EntryBinding_Shock,
     EntryBinding_PlayerConfig,
     EntryBinding_ControllerPromptStyle,
+    EntryBinding_CoopEnabled,
+    EntryBinding_CoopP1Device,
+    EntryBinding_CoopP2Device,
     EntryBinding_Language,
     EntryBinding_DisplayResolution,
     EntryBinding_DisplayScreenMode,
@@ -175,7 +178,7 @@ enum EntryEvent : u8 {
 
 // Controller page tuning
 #define DEF_CONTROLLER_WINDOW_W 480
-#define DEF_CONTROLLER_WINDOW_H 202
+#define DEF_CONTROLLER_WINDOW_H 250
 
 // Changelog page tuning
 #define DEF_CHANGELOG_WINDOW_W 380

@@ -23,6 +23,7 @@
 #include "extra/gltfloader.h"
 #include "extra/realtexture.h"
 #include "pc/log.h"
+#include "extra/coop.h"
 #include <algorithm>
 
 #ifdef REAL_TEXTURE_RENDERING
@@ -128,6 +129,7 @@ static void P3DLoadTextures(const u8* data, u32 size, const char* textureScope =
 
                 if (isClut) {
                     pendingCluts[texName.substr(0, suffixPos)] = PendingClutRect{ rx, ry, rw, rh };
+                    Coop::NoteCharacterClut(textureScope, texName.substr(0, suffixPos).c_str(), rx, ry, rw, rh);
                 }
                 else {
                     auto clutIt = pendingCluts.find(texName);

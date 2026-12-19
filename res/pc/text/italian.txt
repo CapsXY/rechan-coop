@@ -640,3 +640,33 @@ Mondo Specchio:
 
 [0xC131692D]
 Premi <ACT:OPEN_CLOSE_MENU> per aprire il menu principale.
+
+[FE_COOP]
+Coop:
+
+[FE_COOP_P1]
+Giocatore 1:
+
+[FE_COOP_P2]
+Giocatore 2:
+
+[FE_COOP_KB]
+Tastiera
+
+[FE_COOP_GP1]
+Controller 1
+
+[FE_COOP_GP2]
+Controller 2
+
+[FE_COOP_P2NAME]
+JACKIE 2
+
+[FE_COOP_JOIN]
+PREMI START PER UNIRTI
+
+[FE_COOP_JOINKB]
+PREMI ESC PER UNIRTI
+
+[FE_COOP_KO]
+K.O. - TORNA QUANDO JACKIE 1 PERDE UNA VITA

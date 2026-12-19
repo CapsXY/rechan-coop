@@ -280,6 +280,93 @@ bool glGamepadPollState(bool outButtons[15], float outAxes[6]) {
     return true;
 }
 
+// Co-op: a second game controller, distinct from the primary one above.
+static SDL_GameController* g_secondController = nullptr;
+
+static SDL_JoystickID ControllerInstanceId(SDL_GameController* controller) {
+    SDL_Joystick* joystick = controller ? SDL_GameControllerGetJoystick(controller) : nullptr;
+    return joystick ? SDL_JoystickInstanceID(joystick) : -1;
+}
+
+bool glGamepadPollSecondState(bool outButtons[15], float outAxes[6]) {
+    if (outButtons) {
+        std::memset(outButtons, 0, sizeof(bool) * 15);
+    }
+    if (outAxes) {
+        std::memset(outAxes, 0, sizeof(float) * 6);
+    }
+
+    if (!EnsureSDLGameControllerSubsystem()) {
+        return false;
+    }
+
+    const SDL_JoystickID primaryId = ControllerInstanceId(g_activeController);
+
+    if (g_secondController) {
+        SDL_Joystick* joystick = SDL_GameControllerGetJoystick(g_secondController);
+        const bool detached = !joystick || SDL_JoystickGetAttached(joystick) != SDL_TRUE;
+        if (detached || (primaryId >= 0 && ControllerInstanceId(g_secondController) == primaryId)) {
+            SDL_GameControllerClose(g_secondController);
+            g_secondController = nullptr;
+        }
+    }
+
+    if (!g_secondController) {
+        const int joystickCount = SDL_NumJoysticks();
+        for (int i = 0; i < joystickCount; i++) {
+            if (!SDL_IsGameController(i)) {
+                continue;
+            }
+            if (primaryId >= 0 && SDL_JoystickGetDeviceInstanceID(i) == primaryId) {
+                continue;
+            }
+            g_secondController = SDL_GameControllerOpen(i);
+            if (g_secondController) {
+                break;
+            }
+        }
+    }
+
+    if (!g_secondController) {
+        return false;
+    }
+
+    static const SDL_GameControllerButton kButtonMap[15] = {
+        SDL_CONTROLLER_BUTTON_A,
+        SDL_CONTROLLER_BUTTON_B,
+        SDL_CONTROLLER_BUTTON_X,
+        SDL_CONTROLLER_BUTTON_Y,
+        SDL_CONTROLLER_BUTTON_LEFTSHOULDER,
+        SDL_CONTROLLER_BUTTON_RIGHTSHOULDER,
+        SDL_CONTROLLER_BUTTON_BACK,
+        SDL_CONTROLLER_BUTTON_START,
+        SDL_CONTROLLER_BUTTON_GUIDE,
+        SDL_CONTROLLER_BUTTON_LEFTSTICK,
+        SDL_CONTROLLER_BUTTON_RIGHTSTICK,
+        SDL_CONTROLLER_BUTTON_DPAD_UP,
+        SDL_CONTROLLER_BUTTON_DPAD_RIGHT,
+        SDL_CONTROLLER_BUTTON_DPAD_DOWN,
+        SDL_CONTROLLER_BUTTON_DPAD_LEFT,
+    };
+
+    if (outButtons) {
+        for (int i = 0; i < 15; i++) {
+            outButtons[i] = SDL_GameControllerGetButton(g_secondController, kButtonMap[i]) == SDL_PRESSED;
+        }
+    }
+
+    if (outAxes) {
+        outAxes[0] = NormalizeSignedAxis(SDL_GameControllerGetAxis(g_secondController, SDL_CONTROLLER_AXIS_LEFTX));
+        outAxes[1] = NormalizeSignedAxis(SDL_GameControllerGetAxis(g_secondController, SDL_CONTROLLER_AXIS_LEFTY));
+        outAxes[2] = NormalizeSignedAxis(SDL_GameControllerGetAxis(g_secondController, SDL_CONTROLLER_AXIS_RIGHTX));
+        outAxes[3] = NormalizeSignedAxis(SDL_GameControllerGetAxis(g_secondController, SDL_CONTROLLER_AXIS_RIGHTY));
+        outAxes[4] = NormalizeTriggerAxis(SDL_GameControllerGetAxis(g_secondController, SDL_CONTROLLER_AXIS_TRIGGERLEFT));
+        outAxes[5] = NormalizeTriggerAxis(SDL_GameControllerGetAxis(g_secondController, SDL_CONTROLLER_AXIS_TRIGGERRIGHT));
+    }
+
+    return true;
+}
+
 bool glGamepadRumbleUpdateActive(int glfwGamepadIndex, const char* glfwGuid) {
     const bool hasGuid = glfwGuid && glfwGuid[0] != '\0';
 
@@ -397,6 +484,10 @@ bool glGamepadRumbleSet(float lowFrequency, float highFrequency) {
 #else
 
 bool glGamepadRumbleUpdateActive(int /*glfwGamepadIndex*/, const char* /*glfwGuid*/) {
+    return false;
+}
+
+bool glGamepadPollSecondState(bool* /*outButtons*/, float* /*outAxes*/) {
     return false;
 }
 

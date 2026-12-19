@@ -5,39 +5,37 @@ Chan (P2) joga junto com o Jackie original (P1). Base: ReChan commit `66eefb1`.
 
 ## Controles
 
-| Jogador | Dispositivo |
-|---|---|
-| P1 | teclado e mouse (pad 0) |
-| P2 | gamepad (pad 1, analógico) |
+Em **Opções > Controle** ficam três itens novos:
 
-Com o co-op ligado, o gamepad não controla mais o P1 nem os menus do PC: use o
-teclado nos menus. Para jogar sozinho como no ReChan original, defina a variável
-de ambiente `RECHAN_COOP=0` antes de abrir o jogo.
+| Opção | Valores | Padrão |
+|---|---|---|
+| Co-op | ligado / desligado | ligado |
+| Jogador 1 | Teclado, Gamepad 1, Gamepad 2 | Teclado |
+| Jogador 2 | Teclado, Gamepad 1, Gamepad 2 | Gamepad 1 |
+
+- Escolher para um jogador o dispositivo do outro troca os dois.
+- Os menus aceitam qualquer dispositivo.
+- As opções ficam salvas na seção `[coop]` do arquivo de configurações.
+- A variável de ambiente `RECHAN_COOP=0` força o co-op desligado.
 
 ## Comportamento
 
-- **Entrada do P2:** o P2 nasce em cima do P1 no primeiro quadro de gameplay de
-  cada fase. A colisão entre os dois os afasta.
-- **Cutscenes:** todo comando do diretor de cena para o P1 (posição, ângulo,
-  animação, entrar e sair do modo cutscene) é repetido no P2, 150 unidades ao
-  lado. Se o P2 se afastar durante a cutscene, ele é trazido de volta. No fim
-  da cutscene, ele volta para o gamepad.
-- **Morte do P2:** não custa vida nem reinicia a fase. O P2 reaparece em cima do
-  P1, com a vida cheia. Isso vale para vida zerada e para áreas mortais.
-- **Distância máxima:** se o P2 ficar a mais de 7000 unidades (horizontal) ou
-  3000 (vertical) do P1, ele volta para junto do P1.
-- **Câmera:** segue o ponto médio entre os dois e recua à medida que eles se
-  separam. Começa a recuar com 1200 unidades de separação, 0,6 por unidade, até
-  3500 a mais. Nas cutscenes, segue só o P1.
-- **Inimigos e chefes:** atacam o Jackie mais próximo. Só trocam de alvo quando
-  o outro está 1,5x mais perto.
+- **Entrada do P2:** durante a gameplay, o HUD mostra "JACKIE 2 - PRESS START TO JOIN". O P2 entra quando aperta Start no dispositivo dele (Esc, se for o teclado). Ele nasce em cima do P1. Até entrar, o Start do P2 não pausa o jogo.
+- **Camisa:** o P2 usa camisa preta. O logo continua colorido. Isso não vale no modo de textura real (debug).
+- **HUD:** a barra de vida do P2 aparece abaixo da do P1.
+- **Morte do P2:** por vida zerada ou área mortal. Não custa vida nem reinicia a fase. O P2 sai de cena, com "K.O." no HUD, e só volta quando o P1 perde uma vida ou a fase muda. Ao voltar, aparece junto do P1 com a vida cheia.
+- **Cutscenes:** todo comando do diretor de cena para o P1 (posição, ângulo, animação, entrar e sair do modo cutscene) é repetido no P2, 150 unidades ao lado. Se o P2 se afastar durante a cutscene, ele é trazido de volta. No fim da cutscene, ele volta para o controle do jogador.
+- **Distância máxima:** se o P2 ficar a mais de 7000 unidades (horizontal) ou 3000 (vertical) do P1, ele volta para junto do P1.
+- **Câmera:** segue o ponto médio entre os dois e recua à medida que eles se separam. Começa a recuar com 1200 unidades de separação, 0,6 por unidade, até 3500 a mais. Nas cutscenes, segue só o P1.
+- **Inimigos e chefes:** atacam o Jackie mais próximo. Só trocam de alvo quando o outro está 1,5x mais perto.
+- **Ativação de áreas:** os dois jogadores ativam zonas e sub-zonas.
+- **Esmagadores, explosões e armadilhas:** atingem os dois.
 - **Fogo amigo:** os golpes de um Jackie não acertam o outro.
 
 Ainda só consideram o P1:
-- HUD;
-- vidas e checkpoints;
-- ativação de zonas;
-- projéteis e explosões (não verificado).
+- as vidas;
+- o carregamento de blocos da fase (por isso existe a distância máxima);
+- a vibração do controle.
 
 ## Implementação
 
@@ -57,6 +55,11 @@ pequenos no código do ReChan:
 | `src/ai/behaviour.cpp` | IA dos inimigos: `Player::s_player` vira `Coop::TargetFor(owner)` (22 pontos). |
 | `src/ai/humanoid.cpp` | 19 checagens `this == s_player` viram `Coop::IsPlayer(this)`. |
 | `src/ai/colfight.cpp` | `CheckAttack` ignora golpes entre os dois jogadores. |
+| `src/ai/activezn.cpp`, `crusher.cpp` | Zonas ativadas por qualquer jogador; o esmagador pega o P2. |
+| `src/extra/customhudmgr.*` | Cartão do P2: vida, "Press Start" e K.O. |
+| `src/extra/fecustommenumgr.*`, `src/pc/settings.cpp`, `res/pc/text/*` | Opções de co-op e dispositivos. |
+| `src/gen/charmgr.cpp`, `src/ai/humanoid.cpp` | Registra as paletas da camisa (`Logo1`, `w1New`, `w2New`) e troca por versões escuras enquanto o P2 é desenhado. |
+| `vendor/libp3d` (`input.*`, `pddidev.h`, `glrender.*`, `glgamepadrumble_sdl.*`) | Leitura de um segundo gamepad. |
 
 ### Por que o P2 precisa de tratamento especial
 
@@ -69,6 +72,9 @@ pequenos no código do ReChan:
   chão o ignora, então ele cai pela fase.
 - **Morte:** `Player::_Dead` e as áreas mortais rodam o script de morte da fase,
   que tira uma vida e recarrega a fase.
+- **Fora de cena:** o P2 nocauteado é retirado de `AI::humanoidList` e do
+  `FightingCollision`, então não pensa, não é desenhado e não colide. Antes do
+  unload da fase, ele volta para a lista, para ser apagado normalmente.
 
 ## Build (Windows)
 

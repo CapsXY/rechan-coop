@@ -41,6 +41,9 @@ void PlatformInput::ServiceInput() {
         std::memset(gpButtonsCurr, 0, sizeof(gpButtonsCurr));
         std::memset(gpAxes, 0, sizeof(gpAxes));
         gamepadConnected = false;
+        gamepad2Connected = false;
+        std::memset(gp2Buttons, 0, sizeof(gp2Buttons));
+        std::memset(gp2Axes, 0, sizeof(gp2Axes));
         return;
     }
 
@@ -70,6 +73,34 @@ void PlatformInput::ServiceInput() {
     } else {
         gamepadConnected = false;
     }
+
+    gamepad2Connected = gamepad && gamepadConnected && gamepad->PollSecond(gp2Buttons, gp2Axes);
+    if (!gamepad2Connected) {
+        std::memset(gp2Buttons, 0, sizeof(gp2Buttons));
+        std::memset(gp2Axes, 0, sizeof(gp2Axes));
+    }
+}
+
+bool PlatformInput::IsPadConnected(int pad) const {
+    return pad == 0 ? gamepadConnected : (pad == 1 ? gamepad2Connected : false);
+}
+
+bool PlatformInput::IsPadButtonDown(int pad, int button) const {
+    if (button < 0 || button >= 15) {
+        return false;
+    }
+    return pad == 0 ? gpButtonsCurr[button] : (pad == 1 ? gp2Buttons[button] : false);
+}
+
+float PlatformInput::GetPadAxis(int pad, int axis) const {
+    if (axis < 0 || axis >= 6) {
+        return 0.0f;
+    }
+    return pad == 0 ? gpAxes[axis] : (pad == 1 ? gp2Axes[axis] : 0.0f);
+}
+
+float PlatformInput::GetPadStick(int pad, int axis) const {
+    return ApplyDeadzone(GetPadAxis(pad, axis), STICK_DEADZONE);
 }
 
 bool PlatformInput::HasAnyKeyboardInput() const {
