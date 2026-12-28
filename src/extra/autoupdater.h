@@ -26,6 +26,10 @@ public:
         Installing,
     };
 
+    // False when a launcher installs our releases (RecompLauncher sets RECOMPLAUNCHER=1):
+    // the game must not replace its own files under it.
+    static bool IsAllowed();
+
     void Init();
     void Shutdown();
 

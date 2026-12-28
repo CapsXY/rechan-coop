@@ -6,6 +6,8 @@
 #include "gen/time.h"
 #include "p3d/fileio.h"
 #include "version.h"
+#include <cstdlib>
+#include <cstring>
 
 #ifdef RC_PLATFORM_WINDOWS
 #include <windows.h>
@@ -234,10 +236,15 @@ std::string AutoUpdater::GetExecutableName() {
 #endif
 }
 
+bool AutoUpdater::IsAllowed() {
+    const char* managed = std::getenv("RECOMPLAUNCHER");
+    return !managed || std::strcmp(managed, "1") != 0;
+}
+
 void AutoUpdater::Init() {
     m_state = State::Idle;
-    m_currentVersion = GAME_VERSION;
-    m_currentSemver.Parse(GAME_VERSION);
+    m_currentVersion = COOP_VERSION;
+    m_currentSemver.Parse(COOP_VERSION);
     m_downloadSize = 0;
     m_downloadedBytes = 0;
     m_cancelDownload = false;
@@ -359,6 +366,11 @@ void AutoUpdater::CheckThreadFunc() {
         m_error = "Could not parse release tag from API response";
         m_state = State::Error;
         return;
+    }
+
+    const std::string tagPrefix = COOP_TAG_PREFIX;
+    if (m_latestTag.compare(0, tagPrefix.size(), tagPrefix) == 0) {
+        m_latestTag.erase(0, tagPrefix.size());
     }
 
     if (!m_latestSemver.Parse(m_latestTag.c_str())) {

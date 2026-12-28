@@ -938,7 +938,7 @@ bool Game::gsIntroState(Game* game) {
 #endif
 
 #if AUTO_UPDATER
-    if (!g_autoUpdater) {
+    if (!g_autoUpdater && AutoUpdater::IsAllowed()) {
         g_autoUpdater = new AutoUpdater();
         g_autoUpdater->Init();
         g_autoUpdater->CheckAsync();

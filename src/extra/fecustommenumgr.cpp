@@ -625,6 +625,22 @@ void feCustomMenuMgr::BuildPages() {
 #endif
         Button("FE_BCK", EntryEvent_Back),
                });
+#if AUTO_UPDATER
+    // A launcher that installs our releases also updates them, so the page has no use there.
+    if (!AutoUpdater::IsAllowed()) {
+        for (s32 i = 0; i < feOpts.numEntries; i++) {
+            if (feOpts.entries[i].goPage != MenuPage_Update) continue;
+            for (s32 j = i; j + 1 < feOpts.numEntries; j++) {
+                feOpts.entries[j] = feOpts.entries[j + 1];
+            }
+            feOpts.numEntries--;
+            break;
+        }
+        if (feOpts.autoFrameH) {
+            feOpts.frameH = CalcAutoFrameHeight(feOpts.numEntries, CalcPageExtraHeight(feOpts));
+        }
+    }
+#endif
 
     auto& feCtrl = AddPage(MenuPage_Controller, "FE_CTL", "Menu_Controller", MenuPage_Options, 0, false, DEF_CONTROLLER_WINDOW_W, DEF_CONTROLLER_WINDOW_H);
     SetEntries(feCtrl, {
@@ -6099,7 +6115,7 @@ void feCustomMenuMgr::DrawVersionOverlay() {
     g_textManager->SetShadow(false);
     g_textManager->SetOutline(true);
     g_textManager->SetColor(255, 255, 255);
-    g_textManager->PrintString(GAME_VERSION, HudX(kOverlayX), HudY(kOverlayY));
+    g_textManager->PrintString(GAME_VERSION " / Co-op " COOP_VERSION, HudX(kOverlayX), HudY(kOverlayY));
 
     if (g_autoUpdater && g_autoUpdater->IsUpdateAvailable()) {
         const char* text = Localize("FE_UPD_AVAIL");

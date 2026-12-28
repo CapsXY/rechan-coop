@@ -24,6 +24,7 @@
 #include "snd/rsevent.h"
 #include "extra/fecustommenumgr.h"
 #include "extra/assetexporter.h"
+#include "extra/psxdiscextractor.h"
 #include "pc/apppaths.h"
 #include "pc/autotest.h"
 #include "extra/gltfloader.h"
@@ -159,7 +160,7 @@ int main(int argc, char** argv) {
 #endif
     Log::Get().Init();
     CrashReporter::Install();
-    LOG_ALWAYS("%s %s", JCS_TITLE, GAME_VERSION);
+    LOG_ALWAYS("%s %s (co-op %s)", JCS_TITLE, GAME_VERSION, COOP_VERSION);
     AutoTest_ParseArgs(argc, argv);
 
 #if !defined(RC_PLATFORM_SWITCH)
@@ -202,6 +203,17 @@ int main(int argc, char** argv) {
 
     if (argc >= 2 && std::strcmp(argv[1], "--test-crash-reporter") == 0) {
         CrashReporter::TriggerTestCrash();
+    }
+
+    // Setup step for launchers (see recomplauncher.json): --extract-disc=<image>
+    constexpr const char* kExtractArg = "--extract-disc";
+    const size_t extractArgLen = std::strlen(kExtractArg);
+    if (argc >= 2 && std::strncmp(argv[1], kExtractArg, extractArgLen) == 0) {
+        const char* image = (argv[1][extractArgLen] == '=') ? argv[1] + extractArgLen + 1
+            : (argc >= 3) ? argv[2] : "";
+        const s32 result = PsxDiscExtractor::RunHeadless(image);
+        Log::Get().Shutdown();
+        return result;
     }
 
     // Headless verification/export path used by automated round-trip checks

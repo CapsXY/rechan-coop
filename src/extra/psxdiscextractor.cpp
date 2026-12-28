@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <cstring>
 #include <cctype>
+#include <chrono>
 #include <algorithm>
 #include <stdexcept>
 #include <filesystem>
@@ -504,4 +505,46 @@ void PsxDiscExtractor::ExtractThreadFunc(std::string imagePath) {
         m_error = ex.what();
         m_state = State::Error;
     }
+}
+
+s32 PsxDiscExtractor::RunHeadless(const std::string& imagePath) {
+    // Written only once everything is extracted, so a run that was cut short never looks finished.
+    static constexpr const char* kDoneMarker = "extracted.txt";
+
+    if (AreAssetsPresent() && p3d::io::FileExists(kDoneMarker)) {
+        std::printf("progress 1 Already built\n");
+        std::fflush(stdout);
+        return 0;
+    }
+
+    if (imagePath.empty()) {
+        std::printf("No disc image was given.\n");
+        std::fflush(stdout);
+        return 1;
+    }
+
+    std::remove(kDoneMarker);
+
+    PsxDiscExtractor extractor;
+    extractor.Init();
+    extractor.m_candidates.push_back(imagePath);
+    extractor.StartExtractAsync();
+    while (extractor.IsBusy()) {
+        std::printf("progress %.2f Extracting the game files from your disc\n", extractor.GetProgress());
+        std::fflush(stdout);
+        std::this_thread::sleep_for(std::chrono::milliseconds(250));
+    }
+    extractor.Shutdown();
+
+    if (extractor.GetState() != State::Done || !AreAssetsPresent()) {
+        const char* reason = extractor.GetError()[0] ? extractor.GetError() : "The disc image is missing game files.";
+        std::printf("wrong-input game %s\n", reason);
+        std::fflush(stdout);
+        return 1;
+    }
+
+    p3d::io::WriteTextFile(kDoneMarker, std::string(kExpectedSerial) + "\n");
+    std::printf("progress 1 Done\n");
+    std::fflush(stdout);
+    return 0;
 }

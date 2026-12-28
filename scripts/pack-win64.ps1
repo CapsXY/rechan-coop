@@ -18,6 +18,8 @@ $hash = (Get-FileHash $Exe -Algorithm SHA256).Hash.ToLower()
 
 Copy-Item $Exe (Join-Path $Stage "rechan.exe")
 Copy-Item (Join-Path $ResDir "pc") (Join-Path $Stage "pc") -Recurse
+Copy-Item (Join-Path $Root "recomplauncher.json") $Stage
+Copy-Item (Join-Path $Root "LICENSE") $Stage
 
 if (Test-Path $OutZip) { Remove-Item $OutZip }
 Compress-Archive -Path "$Stage\*" -DestinationPath $OutZip

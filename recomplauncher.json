@@ -1,0 +1,82 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "ReChan Co-op",
+  "repo": "CapsXY/rechan-coop",
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Your disc image (.bin, .cue or .iso) of the USA release, serial SLUS-00684.",
+      "role": "game",
+      "formats": [{ "type": "file", "extensions": ["bin", "cue", "iso"] }],
+      "check": { "ids": ["SLUS-00684"] }
+    }
+  ],
+  "prepare": {
+    "program": ["rechan.exe"],
+    "args": ["--extract-disc={input:game}"],
+    "label": "Game files from your disc",
+    "done": ["{install}/extracted.txt"]
+  },
+  "start": {
+    "program": ["rechan.exe"],
+    "opens": "game"
+  },
+  "config": [
+    { "format": "ini", "file": [{ "path": "{install}/userfiles/game.ini" }] }
+  ],
+  "settings": [
+    {
+      "id": "coop", "label": "Co-op", "group": "Co-op",
+      "help": "Player 2 joins during a mission by pressing Start (Esc on the keyboard).",
+      "choices": [
+        { "label": "On", "set": { "coop/enabled": "1" } },
+        { "label": "Off", "set": { "coop/enabled": "0" } }
+      ],
+      "defaults": { "coop/enabled": "1" }
+    },
+    {
+      "id": "devices", "label": "Player 1 / Player 2", "group": "Co-op",
+      "help": "Who plays with what.",
+      "when": { "coop/enabled": "1" },
+      "choices": [
+        { "label": "Keyboard / Gamepad 1", "set": { "coop/player1_device": "0", "coop/player2_device": "1" } },
+        { "label": "Gamepad 1 / Keyboard", "set": { "coop/player1_device": "1", "coop/player2_device": "0" } },
+        { "label": "Gamepad 1 / Gamepad 2", "set": { "coop/player1_device": "1", "coop/player2_device": "2" } },
+        { "label": "Gamepad 2 / Gamepad 1", "set": { "coop/player1_device": "2", "coop/player2_device": "1" } }
+      ],
+      "defaults": { "coop/player1_device": "0", "coop/player2_device": "1" }
+    },
+    {
+      "id": "screen", "label": "Screen Mode", "group": "Display",
+      "choices": [
+        { "label": "Fullscreen", "set": { "display/screen_mode": "0" } },
+        { "label": "Borderless", "set": { "display/screen_mode": "1" } },
+        { "label": "Windowed", "set": { "display/screen_mode": "2" } }
+      ],
+      "defaults": { "display/screen_mode": "2" }
+    },
+    {
+      "id": "fps", "label": "Frame Rate", "group": "Display",
+      "choices": [
+        { "label": "30", "set": { "display/frame_rate": "30" } },
+        { "label": "60", "set": { "display/frame_rate": "60" } },
+        { "label": "120", "set": { "display/frame_rate": "120" } },
+        { "label": "Unlimited", "set": { "display/frame_rate": "0" } }
+      ],
+      "defaults": { "display/frame_rate": "30" }
+    },
+    {
+      "id": "vsync", "label": "V-Sync", "group": "Display",
+      "choices": [
+        { "label": "On", "set": { "display/vsync": "1" } },
+        { "label": "Off", "set": { "display/vsync": "0" } }
+      ],
+      "defaults": { "display/vsync": "1" }
+    }
+  ],
+  "saves": ["{install}/userfiles/*.sav"],
+  "folders": { "mods": [{ "path": "{install}/~mods" }], "logs": [{ "path": "{install}" }] },
+  "actions": [{ "id": "mods", "label": "Open Mods Folder", "open": "mods" }],
+  "system": { "windows": { "version": "10" } }
+}
