@@ -1,0 +1,122 @@
+name: Build
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PREMAKE_VERSION: 5.0.0-beta8
+
+jobs:
+  windows:
+    name: Windows x64
+    # Branches of this repository are already built by the push event.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    # This image has Visual Studio 2026, needed for toolset v145 (premake5.lua).
+    runs-on: windows-2025
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: microsoft/setup-msbuild@v3
+
+      - name: Install Premake
+        env:
+          PREMAKE_SHA256: e64ce2ed8778e0098f63674cca61fe33941b5f0c8d9a4afd651152bdea3758ab
+        run: |
+          $zip = "$env:RUNNER_TEMP\premake.zip"
+          Invoke-WebRequest "https://github.com/premake/premake-core/releases/download/v$env:PREMAKE_VERSION/premake-$env:PREMAKE_VERSION-windows.zip" -OutFile $zip
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $env:PREMAKE_SHA256) { throw "Premake checksum mismatch" }
+          Expand-Archive $zip "$env:RUNNER_TEMP\premake"
+          "$env:RUNNER_TEMP\premake" >> $env:GITHUB_PATH
+
+      - name: Generate project
+        run: premake5 vs2026
+
+      - name: Build
+        run: msbuild build\rechan.slnx /m /nologo /v:minimal /p:Configuration=Release /p:Platform=x64
+
+      - name: Package
+        run: .\scripts\pack-win64.ps1
+
+      # No game data here, so this only proves that the packaged program starts,
+      # finds its files and rejects a missing disc image.
+      - name: Smoke test the package
+        run: |
+          $dir = "$env:RUNNER_TEMP\smoke"
+          Expand-Archive shipping\rechan-win64.zip $dir
+          $p = Start-Process "$dir\rechan.exe" "--extract-disc=missing.bin" -WorkingDirectory $dir -PassThru -RedirectStandardOutput "$dir\out.txt"
+          if (-not $p.WaitForExit(60000)) { $p.Kill(); throw "rechan.exe did not exit" }
+          $out = Get-Content "$dir\out.txt" -Raw
+          Write-Host $out
+          if ($out -notmatch "wrong-input game") { throw "Unexpected output (exit code $($p.ExitCode))" }
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: rechan-win64
+          path: shipping/rechan-win64.zip
+          if-no-files-found: error
+
+  linux:
+    name: Linux x64
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential libgl1-mesa-dev libsdl2-dev libx11-dev \
+            libxcursor-dev libxi-dev libxinerama-dev libxrandr-dev
+
+      - name: Install Premake
+        env:
+          PREMAKE_SHA256: 63edd3e7461eebdd45b500a3c7e8ad4e7a67d68f230010f9a97cbb71b4ec59c8
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/premake.tar.gz" \
+            "https://github.com/premake/premake-core/releases/download/v$PREMAKE_VERSION/premake-$PREMAKE_VERSION-linux.tar.gz"
+          echo "$PREMAKE_SHA256  $RUNNER_TEMP/premake.tar.gz" | sha256sum -c -
+          mkdir "$RUNNER_TEMP/premake"
+          tar -xzf "$RUNNER_TEMP/premake.tar.gz" -C "$RUNNER_TEMP/premake"
+          chmod +x "$RUNNER_TEMP/premake/premake5"
+          echo "$RUNNER_TEMP/premake" >> "$GITHUB_PATH"
+
+      - name: Build
+        run: sh scripts/build_linux.sh release
+
+      - name: Package
+        run: bash scripts/pack-linux64.sh
+
+      # Same check as on Windows.
+      - name: Smoke test the package
+        run: |
+          mkdir "$RUNNER_TEMP/smoke"
+          tar -xzf shipping/rechan-linux64.tar.gz -C "$RUNNER_TEMP/smoke"
+          cd "$RUNNER_TEMP/smoke"
+          timeout 60 ./rechan --extract-disc=missing.bin > out.txt || true
+          cat out.txt
+          grep -q "wrong-input game" out.txt
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: rechan-linux64
+          path: shipping/rechan-linux64.tar.gz
+          if-no-files-found: error

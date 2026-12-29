@@ -17,6 +17,7 @@ echo "$HASH  rechan" > "$PKGDIR/SHA256SUM.txt"
 
 cp "$EXE" "$PKGDIR/rechan"
 cp -r "$RESDIR/pc" "$PKGDIR/pc"
+cp "$ROOT/LICENSE" "$PKGDIR/LICENSE"
 
 tar -czf "$OUTTAR" -C "$PKGDIR" .
 
