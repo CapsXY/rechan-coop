@@ -6,7 +6,7 @@
   "inputs": [
     {
       "id": "game",
-      "label": "Your disc image (.bin, .cue or .iso) of the USA release, serial SLUS-00684.",
+      "label": "Your disc image (.bin or .iso) of the USA release, serial SLUS-00684.",
       "role": "game",
       "formats": [{ "type": "file", "extensions": ["bin", "cue", "iso"] }],
       "check": { "ids": ["SLUS-00684"] }

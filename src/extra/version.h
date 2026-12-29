@@ -5,7 +5,7 @@
 #define GAME_VERSION "v1.0.3"
 // Version of the co-op fork itself. Releases are tagged COOP_TAG_PREFIX + COOP_VERSION
 // ("coop-v1.1.0"), and this is what the updater compares.
-#define COOP_VERSION "v1.1.0"
+#define COOP_VERSION "v1.1.1"
 #define COOP_TAG_PREFIX "coop-"
 #define UPDATE_REPO_OWNER "CapsXY"
 #define UPDATE_REPO_NAME "rechan-coop"
